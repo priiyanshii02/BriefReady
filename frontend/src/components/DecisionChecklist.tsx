@@ -127,10 +127,10 @@ export function DecisionChecklist({
                       </div>
 
                       {decision.supportingEvidence.length > 0 && (
-                        <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
-                          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                            Supporting findings and evidence
-                          </p>
+                        <details className="mt-4 space-y-3 border-t border-slate-100 pt-3">
+                          <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-slate-500">
+                            Show evidence
+                          </summary>
                           {decision.supportingEvidence.map((evidence, index) => {
                             const showQuote = evidence.quote !== null
                               && decision.supportingEvidence.findIndex(
@@ -157,7 +157,7 @@ export function DecisionChecklist({
                               </div>
                             )
                           })}
-                        </div>
+                        </details>
                       )}
                     </article>
                   )

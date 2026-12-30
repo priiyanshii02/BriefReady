@@ -21,6 +21,19 @@ function App() {
             </p>
           </div>
 
+          <ol className="mx-auto mb-8 grid max-w-3xl gap-3 sm:grid-cols-3">
+            {[
+              ['1. Paste', 'Drop in the client’s message as it is.'],
+              ['2. Review', 'See what is confirmed, unclear or missing.'],
+              ['3. Ask', 'Copy the questions and send them.'],
+            ].map(([title, text]) => (
+              <li className="rounded-xl border border-slate-200 bg-white p-4" key={title}>
+                <p className="text-sm font-semibold text-slate-900">{title}</p>
+                <p className="mt-1 text-sm text-slate-600">{text}</p>
+              </li>
+            ))}
+          </ol>
+
           <ClientRequestForm />
 
           <p className="mt-6 text-center text-xs leading-5 text-slate-500">
