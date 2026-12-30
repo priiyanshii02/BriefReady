@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "test": "node --test tests/*.mjs",
+    "test:e2e": "node --test e2e/coreFlow.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
 using ProjectAnalyser.Api.Models;
@@ -19,16 +20,25 @@ public sealed class RequestAnalysisService
         @"\b(?:need(?:s|ed)?|require(?:s|d)?|must|should|want(?:s|ed)?|would like|looking for|plan to|expect(?:s|ed)?|requested|include(?:s|d)?|add|build|create|develop|deliver|provide|implement|support|offer|in scope|scope includes|is required|are required|will have|has to|have to)\b|(?:deliverables?|features?)\s*:");
 
     private static readonly Regex UncertaintyPattern = CreateRegex(
-        @"\b(?:maybe|might|may|could|possibly|perhaps|consider|optional|if possible|not sure|unsure|tbd|to be determined|as soon as possible|asap|soon)\b|[?]");
+        @"(?<!\d(?:st|nd|rd|th)?\s)\bmay\b(?!\s+\d)|\b(?:maybe|might|could|possibly|perhaps|consider|optional|if possible|not sure|unsure|tbd|to be determined|as soon as possible|asap|soon)\b|[?]");
 
     private static readonly Regex NegationBeforePattern = CreateRegex(
-        @"\b(?:no|not(?!\s+(?:sure|certain)\b)|never|don't|do not|doesn't|does not|isn't|is not|can't|cannot|without)\b[^,;.!?]{0,40}$");
+        @"\b(?:no|not(?!\s+(?:sure|certain)\b)|never|won't|will not|shouldn't|should not|don't|do not|doesn't|does not|isn't|is not|can't|cannot|without)\b[^,;.!?]{0,40}$");
 
     private static readonly Regex NegationAfterPattern = CreateRegex(
-        @"^[^,;.!?]{0,40}\b(?:not required|not needed|isn't required|is not required|isn't needed|is not needed|not included|not wanted|not necessary)\b");
+        @"^[^,;.!?]{0,40}\b(?:not required|not needed|isn't required|is not required|isn't needed|is not needed|not included|not wanted|not necessary|(?:should|must|will|need)\s+not\s+be\s+(?:included|added|required|needed)|(?:shouldn't|won't|will not)\s+(?:be\s+)?(?:included|added|required|needed)|out of scope)\b");
+
+    private static readonly Regex NegatedListPattern = CreateRegex(
+        @"\b(?:without|(?:do not|don't|won't|will not)\s+(?:need|want|include))\s+(?:(?:a|an|any)\s+)?(?:(?:login|authentication|auth|payments?|search|notifications?|analytics|dashboards?|admin panel)\s*(?:,\s*(?:or\s+|and\s+)?|\bor\b\s*|\bnor\b\s*|\band\b\s*))+$");
+
+    private static readonly Regex DeliveryCommitmentPattern = CreateRegex(
+        @"\b(?:deliver(?:y|ed)?|deadline|due|launch|go[- ]live)\b");
+
+    private static readonly Regex MoneyPattern = CreateRegex(
+        @"(?:[$€£₹]|\bRs\.?|\bINR)\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:k|lakhs?|crores?)\b)?|\b\d[\d,]*(?:\.\d+)?\s?(?:usd|eur|gbp|inr|dollars?|euros?|pounds?|rupees?|lakhs?|crores?)\b");
 
     private static readonly Regex ExplicitDatePattern = CreateRegex(
-        @"\b(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:,\s*\d{4})?|\d{1,2}(?:st|nd|rd|th)?\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)(?:\s+\d{4})?)\b");
+        @"\b(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:,\s*\d{4})?|\d{1,2}(?:st|nd|rd|th)?\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)(?:\s+\d{4})?)\b");
 
     private static readonly Regex RelativeDatePattern = CreateRegex(
         @"\b(?:today|tomorrow|next\s+(?:week|month|year|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)|this\s+(?:week|month|year)|within\s+\d+\s+(?:business\s+)?(?:days?|weeks?|months?)|in\s+\d+\s+(?:business\s+)?(?:days?|weeks?|months?)|by\s+(?:(?:the\s+)?end\s+of\s+)?(?:next\s+)?(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|week|month|year)|by\s+(?:the\s+)?end\s+of\s+(?:the\s+)?(?:week|month|year))\b");
@@ -46,7 +56,7 @@ public sealed class RequestAnalysisService
         @"\b(?:budget|technology requirements?|tech stack|technology stack|platform restrictions?|platform requirements?|performance requirements?|design restrictions?|design requirements?|design guidelines?|limited resources?|resource constraints?)\b");
 
     private static readonly Regex CompleteCalendarDatePattern = CreateRegex(
-        @"(?:\b\d{4}-\d{1,2}-\d{1,2}\b|\b\d{1,2}[/-]\d{1,2}[/-]\d{4}\b|\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4}\b)");
+        @"(?:\b\d{4}-\d{1,2}-\d{1,2}\b|\b\d{1,2}[/-]\d{1,2}[/-]\d{4}\b|\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4}\b)");
 
     private static readonly Regex ResponsibilityPattern = CreateRegex(
         @"(?<role>\b(?:client|customer|developer|development team|team|we|third[- ]party(?: provider)?)\b)\s+(?<assignment>will\s+(?:be\s+)?(?:responsible\s+for|in\s+charge\s+of|provide|handle|deliver|manage|supply|own|coordinate|complete|create|implement)|is\s+(?:responsible\s+for|in\s+charge\s+of)|are\s+(?:responsible\s+for|in\s+charge\s+of)|(?:provides?|handles?|delivers?|manages?|supplies?|owns?|coordinates?|completes?|creates?|implements?))\s*(?<action>[^.!?;\r\n]*?)(?=,\s*(?:while|whereas|and\s+(?:the\s+)?(?:client|customer|developer|team|we)\b)|[.!?;\r\n]|$)");
@@ -58,6 +68,7 @@ public sealed class RequestAnalysisService
     [
         new(CreateRegex(@"\bweb\s*sites?\b|\bwebsites?\b"), "Website deliverable"),
         new(CreateRegex(@"\bmobile\s+(?:applications?|apps?)\b"), "Mobile application deliverable"),
+        new(CreateRegex(@"(?<!\bmobile\s+)\b(?:app|application)s?\b"), "Application deliverable"),
         new(CreateRegex(@"\bdashboards?\b"), "Dashboard deliverable"),
         new(CreateRegex(@"\breports?\b"), "Report deliverable"),
         new(CreateRegex(@"\bdocumentation\b|\bdocs?\b"), "Documentation deliverable"),
@@ -66,7 +77,7 @@ public sealed class RequestAnalysisService
 
     private static readonly IReadOnlyList<KeywordRule> FeatureRules =
     [
-        new(CreateRegex(@"\blog[- ]?in\b"), "Login feature"),
+        new(CreateRegex(@"\blog[- ]?in\b|\bsign[- ]?(?:in|up)\b"), "Login feature"),
         new(CreateRegex(@"\bauthentication\b|\bauth\b"), "Authentication feature"),
         new(CreateRegex(@"\bpayments?\b|\bpayment processing\b"), "Payment feature"),
         new(CreateRegex(@"\bsearch(?: functionality| feature)?\b"), "Search feature"),
@@ -80,7 +91,7 @@ public sealed class RequestAnalysisService
         new(
             CreateRegex(@"\bbudget\b"),
             "Budget constraint",
-            CreateRegex(@"(?:[$€£]\s?\d|\b\d[\d,.]*\s?(?:usd|eur|gbp|dollars?|euros?|pounds?)\b)")),
+            MoneyPattern),
         new(
             CreateRegex(@"\btechnology requirements?\b|\btech stack\b|\btechnology stack\b|\bframework requirement\b"),
             "Technology requirement",
@@ -150,6 +161,9 @@ public sealed class RequestAnalysisService
         points.AddRange(ExtractResponsibilities(originalRequest));
         ApplyRequiredDecisionChecklist(originalRequest, points);
 
+        FlagConflicts(originalRequest, points, AnalysisCategory.Dates);
+        FlagConflicts(originalRequest, points, AnalysisCategory.Constraints);
+
         var hasRequest = !string.IsNullOrWhiteSpace(originalRequest);
         var verifiedPoints = _evidenceVerificationService.Verify(originalRequest, points);
 
@@ -202,6 +216,7 @@ public sealed class RequestAnalysisService
         IEnumerable<KeywordRule> rules)
     {
         var findings = new List<AnalysisPoint>();
+        var ruledOut = new HashSet<string>();
 
         foreach (var rule in rules)
         {
@@ -212,10 +227,15 @@ public sealed class RequestAnalysisService
 
                 var hasExplicitConstraintLabel = category == AnalysisCategory.Constraints
                     && ConstraintLabelPattern.IsMatch(evidence);
-                if ((!RequirementSignalPattern.IsMatch(evidence)
+                if (IsNegated(request, match))
+                {
+                    ruledOut.Add(rule.Description);
+                    continue;
+                }
+
+                if (!RequirementSignalPattern.IsMatch(evidence)
                     && !hasUncertainty
                     && !hasExplicitConstraintLabel)
-                    || IsNegated(request, match))
                 {
                     continue;
                 }
@@ -234,7 +254,14 @@ public sealed class RequestAnalysisService
             }
         }
 
-        return RemoveDuplicates(findings);
+        return RemoveDuplicates(findings).Select(finding => ruledOut.Contains(finding.Description)
+            ? CreateFinding(
+                category,
+                finding.Description,
+                finding.EvidenceQuote,
+                AnalysisStatus.Unclear,
+                "The request both asks for and rules out this item. Confirm which is correct.")
+            : finding);
     }
 
     private static IEnumerable<AnalysisPoint> ExtractDates(string request)
@@ -394,6 +421,54 @@ public sealed class RequestAnalysisService
             CreateRegex(decision.EvidencePattern));
     }
 
+    // Two different delivery dates or budget amounts cannot both be confirmed.
+    private static void FlagConflicts(string request, List<AnalysisPoint> points, AnalysisCategory category)
+    {
+        var isDate = category == AnalysisCategory.Dates;
+        var sentences = Regex.Split(request, @"(?<=[.!?])\s+|[\r\n]+")
+            .Where(sentence => isDate
+                ? DeliveryCommitmentPattern.IsMatch(sentence)
+                : sentence.Contains("budget", StringComparison.OrdinalIgnoreCase));
+        var values = sentences
+            .SelectMany(sentence => (isDate ? CompleteCalendarDatePattern : MoneyPattern).Matches(sentence))
+            .Select(match => isDate ? NormalizeDate(match.Value) : match.Value.Replace(" ", "").ToLowerInvariant())
+            .Distinct()
+            .Count();
+        if (values < 2)
+        {
+            return;
+        }
+
+        for (var index = 0; index < points.Count; index++)
+        {
+            var point = points[index];
+            var affected = point.Category == category
+                && point.Status == AnalysisStatus.Confirmed
+                && (isDate
+                    ? DeliveryCommitmentPattern.IsMatch(point.EvidenceQuote ?? string.Empty)
+                    : point.Description == "Budget constraint");
+            if (affected)
+            {
+                points[index] = CreateFinding(
+                    category,
+                    point.Description,
+                    point.EvidenceQuote,
+                    AnalysisStatus.Unclear,
+                    isDate
+                        ? "The request gives different delivery dates. Confirm which one applies."
+                        : "The request gives different budget amounts. Confirm which one applies.");
+            }
+        }
+    }
+
+    private static string NormalizeDate(string value)
+    {
+        var cleaned = Regex.Replace(value, @"(?<=\d)(?:st|nd|rd|th)", string.Empty, RegexOptions.IgnoreCase);
+        return DateTime.TryParse(cleaned, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            ? date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+            : cleaned.ToLowerInvariant();
+    }
+
     private static IEnumerable<AnalysisPoint> RemoveDuplicates(IEnumerable<AnalysisPoint> findings)
     {
         var indices = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -448,11 +523,13 @@ public sealed class RequestAnalysisService
     private static bool IsNegated(string request, Match match)
     {
         var beforeStart = Math.Max(0, match.Index - 45);
-        var before = request[beforeStart..match.Index];
+        var before = request[beforeStart..match.Index].Replace('’', '\'');
         var afterEnd = Math.Min(request.Length, match.Index + match.Length + 45);
-        var after = request[(match.Index + match.Length)..afterEnd];
+        var after = request[(match.Index + match.Length)..afterEnd].Replace('’', '\'');
 
-        return NegationBeforePattern.IsMatch(before) || NegationAfterPattern.IsMatch(after);
+        return NegationBeforePattern.IsMatch(before)
+            || NegatedListPattern.IsMatch(before)
+            || NegationAfterPattern.IsMatch(after);
     }
 
     private static string GetEvidenceQuote(string request, Match match)

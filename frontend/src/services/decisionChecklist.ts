@@ -63,7 +63,7 @@ const contentOwnerPattern =
   /\b(?:client|customer|we|team|development team|developer|third[- ]party(?: provider)?)\b.{0,100}\b(?:will\s+(?:provide|supply|create|write|deliver|manage|own)|(?:is|are)\s+responsible\s+for|provides?|supplies?|creates?|writes?|delivers?|manages?|owns?)\b/i
 
 const budgetAmountPattern =
-  /(?:[$€£]\s?\d[\d,.]*(?:\s?[kKmM])?|\b\d[\d,.]*\s?(?:USD|EUR|GBP|dollars?|euros?|pounds?)\b)/i
+  /(?:(?:[$€£₹]|\bRs\.?|\bINR)\s?\d(?:[\d,.]*\d)?(?:\s?(?:k|m|lakhs?|crores?)\b)?|\b\d[\d,.]*\s?(?:USD|EUR|GBP|INR|dollars?|euros?|pounds?|rupees?|lakhs?|crores?)\b)/i
 
 const approvedBudgetPattern =
   /\b(?:approved|agreed|confirmed|final|fixed)\s+(?:project\s+)?budget\b|\bbudget\s+(?:has\s+been\s+)?(?:approved|agreed|confirmed|set|fixed)\b/i
@@ -83,7 +83,7 @@ const completeCalendarDateGlobalPattern = new RegExp(
 )
 
 const ambiguousLanguagePattern =
-  /\b(?:maybe|might|may|could|possibly|perhaps|consider|optional|if possible|not sure|unsure|tbd|to be determined|to be confirmed|yet to be decided|not yet decided|(?:still\s+)?need(?:s)?\s+(?:to\s+be\s+)?(?:confirmed|decided|determined|defined|agreed|approved|confirmation)|not\s+yet\s+(?:confirmed|decided|determined|defined|agreed|approved)|tentative|subject to approval)\b|\?/i
+  /(?<!\d(?:st|nd|rd|th)?\s)\bmay\b(?!\s+\d)|\b(?:maybe|might|could|possibly|perhaps|consider|optional|if possible|not sure|unsure|tbd|to be determined|to be confirmed|yet to be decided|not yet decided|(?:still\s+)?need(?:s)?\s+(?:to\s+be\s+)?(?:confirmed|decided|determined|defined|agreed|approved|confirmation)|not\s+yet\s+(?:confirmed|decided|determined|defined|agreed|approved)|tentative|subject to approval)\b|\?/i
 
 const definitionOfDonePattern =
   /\b(?:acceptance criteria|success criteria|definition of done)\s*(?:(?:are|is|include|includes)\s*)?(?::\s*)?\S.{3,}|\b(?:considered complete|done)\s+(?:when|once|if)\s+\S.{3,}/i
@@ -119,7 +119,14 @@ export function generateDecisionChecklist(response: AnalysisResponse): ProjectDe
     'content-requirements': getResolutionStatus(clearContentScope.length === 1),
     'delivery-deadline': getResolutionStatus(delivery.isResolved),
     'deadline-milestones': 'unresolved',
-    'approved-budget': getResolutionStatus(approvedBudgetSentences.length === 1),
+    // A second, different amount anywhere in a budget sentence means it is not settled.
+    'approved-budget': getResolutionStatus(
+      approvedBudgetSentences.length === 1
+      && new Set(sentences
+        .filter((sentence) => /\bbudget\b/i.test(sentence))
+        .flatMap(extractBudgetAmountMentions)
+        .map((amount) => amount.toLowerCase().replace(/\s+/g, ''))).size === 1,
+    ),
     'definition-of-done': getResolutionStatus(definitionEvidence.length === 1),
   }
 

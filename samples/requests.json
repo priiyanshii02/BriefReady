@@ -1,0 +1,84 @@
+[
+  {
+    "name": "short",
+    "request": "We need a website with search.",
+    "confirmed": [
+      "Website deliverable",
+      "Search feature"
+    ],
+    "unclear": [],
+    "absent": [
+      "Login feature"
+    ]
+  },
+  {
+    "name": "long",
+    "request": "Hi team,\n\nWe need a responsive website for our bakery. It should include online payments, search and notifications.\nWe may also want an admin dashboard later.\nThe website must be delivered by 15 March 2027. The budget is Rs 50,000.\nWe will provide product photos. The developer will handle hosting. It should work on iOS and Android.",
+    "confirmed": [
+      "Website deliverable",
+      "Payment feature",
+      "Search feature",
+      "Notifications feature",
+      "Budget constraint",
+      "Platform restriction",
+      "Date or timeframe: 15 March 2027"
+    ],
+    "unclear": [
+      "Admin panel feature",
+      "Dashboard deliverable"
+    ],
+    "absent": []
+  },
+  {
+    "name": "vague",
+    "request": "We want something nice for our business, maybe a website or an app. Not sure yet, as soon as possible.",
+    "confirmed": [],
+    "unclear": [
+      "Website deliverable",
+      "Application deliverable"
+    ],
+    "absent": []
+  },
+  {
+    "name": "contradictory",
+    "request": "We need a website with login. Actually, login is not required. The website must be delivered by 15 March 2027. The deadline is 30 April 2027. Budget is $5,000. The approved budget is $8,000.",
+    "confirmed": [
+      "Website deliverable"
+    ],
+    "unclear": [
+      "Login feature",
+      "Date or timeframe: 15 March 2027",
+      "Date or timeframe: 30 April 2027",
+      "Budget constraint"
+    ],
+    "absent": []
+  },
+  {
+    "name": "negations",
+    "request": "Please build a website without authentication, payments or notifications. Search should not be included. We won't need analytics.",
+    "confirmed": [
+      "Website deliverable"
+    ],
+    "unclear": [],
+    "absent": [
+      "Authentication feature",
+      "Payment feature",
+      "Notifications feature",
+      "Search feature",
+      "Analytics feature"
+    ]
+  },
+  {
+    "name": "indian-style",
+    "request": "I want an app by 5th Jan. Budget is ₹40,000. It needs sign in and sign up.",
+    "confirmed": [
+      "Application deliverable",
+      "Login feature",
+      "Budget constraint"
+    ],
+    "unclear": [
+      "Date or timeframe: 5th Jan"
+    ],
+    "absent": []
+  }
+]

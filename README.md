@@ -72,6 +72,12 @@ The API's `Cors:AllowedOrigins` setting in `backend/appsettings.json` permits th
 
 Required project decisions for the rule-based analyser are configured in `backend/appsettings.json` under `Analysis:RequiredDecisions`. Each entry specifies a category, the decision to check, and an evidence regular expression. Add or adjust entries there to tailor which missing decisions the API reports.
 
+## Run frontend tests
+
+From `frontend/`: `npm test`. With the backend running, `npm run test:e2e` checks the core flow against the labelled requests in `samples/requests.json`.
+
+Deployment steps are in `docs/DEPLOY.md`; the demo script is in `docs/DEMO.md`.
+
 ## Project layout
 
 ```text
